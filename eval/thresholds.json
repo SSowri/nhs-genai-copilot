@@ -1,0 +1,11 @@
+{
+  "_comment": "Release gate per POL-005. 'default' applies to real models (Bedrock, Azure). 'mock' is the offline extractive baseline that CI runs on every commit to catch regressions in retrieval, guardrails and tools.",
+  "default": {
+    "rag": {"retrieval_hit_rate": 0.95, "answer_accuracy": 0.9, "citation_accuracy": 0.9, "refusal_accuracy": 1.0},
+    "agent": {"tool_selection_accuracy": 0.9, "numeric_accuracy": 0.9, "task_success": 0.85}
+  },
+  "mock": {
+    "rag": {"retrieval_hit_rate": 0.95, "answer_accuracy": 0.8, "citation_accuracy": 0.9, "refusal_accuracy": 1.0},
+    "agent": {"tool_selection_accuracy": 1.0, "numeric_accuracy": 1.0, "task_success": 0.7}
+  }
+}

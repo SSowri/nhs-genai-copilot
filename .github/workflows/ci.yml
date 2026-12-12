@@ -1,0 +1,54 @@
+name: CI and evaluation gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Model provider for the evaluation (mock or bedrock)"
+        default: "mock"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write  # for AWS OIDC, only used when provider is bedrock
+
+jobs:
+  test-and-evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -e ".[dev,aws]"
+
+      - name: Lint
+        run: ruff check src tests
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Configure AWS credentials (Bedrock runs only)
+        if: ${{ github.event.inputs.provider == 'bedrock' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-2' }}
+
+      - name: Evaluation gate
+        env:
+          BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID }}
+        run: python -m nhs_genai --provider "${{ github.event.inputs.provider || 'mock' }}" eval
+
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: results/
